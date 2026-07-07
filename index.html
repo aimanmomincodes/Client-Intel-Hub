@@ -1,0 +1,1834 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Client Intel Hub — IBM Storage</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f4f4f4;
+    --surface2: #e0e0e0;
+    --border: #c6c6c6;
+    --text: #161616;
+    --muted: #525252;
+    --accent: #0f62fe;
+    --accent2: #8a3ffc;
+    --success: #198038;
+    --warning: #f1c21b;
+    --danger: #da1e28;
+    --ibm-blue: #0043ce;
+    --ibm-blue-light: #edf5ff;
+    --card-bg: #ffffff;
+    --nav-bg: #161616;
+    --nav-text: #f4f4f4;
+    --tag-bg: #e0e0e0;
+    --tag-text: #161616;
+    --score-track: #e0e0e0;
+  }
+  [data-theme="dark"] {
+    --bg: #161616;
+    --surface: #262626;
+    --surface2: #393939;
+    --border: #525252;
+    --text: #f4f4f4;
+    --muted: #a8a8a8;
+    --accent: #4589ff;
+    --accent2: #be95ff;
+    --success: #42be65;
+    --warning: #f1c21b;
+    --danger: #ff8389;
+    --ibm-blue: #4589ff;
+    --ibm-blue-light: #1c2849;
+    --card-bg: #262626;
+    --nav-bg: #0a0a0a;
+    --nav-text: #f4f4f4;
+    --tag-bg: #393939;
+    --tag-text: #f4f4f4;
+    --score-track: #393939;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    transition: background 0.2s, color 0.2s;
+  }
+  /* NAV */
+  nav {
+    background: var(--nav-bg);
+    color: var(--nav-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 48px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid #393939;
+  }
+  .nav-left { display: flex; align-items: center; gap: 16px; }
+  .nav-brand { font-size: 13px; font-weight: 600; letter-spacing: 0.5px; color: var(--nav-text); }
+  .nav-brand span { color: #4589ff; }
+  .nav-divider { width: 1px; height: 20px; background: #393939; }
+  .nav-app { font-size: 13px; color: #a8a8a8; }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-btn {
+    background: none;
+    border: 1px solid #525252;
+    color: var(--nav-text);
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: #393939; }
+  .nav-btn.active { background: #0f62fe; border-color: #0f62fe; }
+  .theme-toggle {
+    background: none; border: none; color: var(--nav-text);
+    cursor: pointer; font-size: 16px; padding: 4px;
+  }
+  /* LAYOUT */
+  .app-shell { display: flex; min-height: calc(100vh - 48px); }
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 48px;
+    height: calc(100vh - 48px);
+  }
+  .sidebar-section { margin-bottom: 8px; }
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 8px 16px 4px;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 13px;
+    border-left: 3px solid transparent;
+    transition: background 0.1s, border-color 0.1s;
+    user-select: none;
+  }
+  .sidebar-item:hover { background: var(--surface2); }
+  .sidebar-item.active { border-left-color: #0f62fe; background: var(--ibm-blue-light); color: var(--accent); font-weight: 600; }
+  .sidebar-icon { font-size: 14px; width: 18px; text-align: center; }
+  .sidebar-badge {
+    margin-left: auto;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 8px;
+  }
+  /* MAIN */
+  .main { flex: 1; padding: 24px; overflow-y: auto; max-width: 1200px; }
+  /* PAGE */
+  .page { display: none; }
+  .page.active { display: block; }
+  /* HEADER STRIP */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .page-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  /* SEARCH BAR */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 2px;
+    flex: 1;
+    max-width: 400px;
+  }
+  .search-bar input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    width: 100%;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+  .col-span-4 { grid-column: span 4; }
+  /* CARDS */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 20px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .card-action { font-size: 12px; color: var(--accent); cursor: pointer; }
+  /* COMPANY HEADER CARD */
+  .company-header-card {
+    background: linear-gradient(135deg, #001141 0%, #0043ce 100%);
+    border: none;
+    padding: 24px;
+    border-radius: 2px;
+    margin-bottom: 24px;
+    color: #fff;
+  }
+  .company-header-inner { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .company-logo-placeholder {
+    width: 72px; height: 72px;
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .company-meta { flex: 1; }
+  .company-name { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .company-tagline { font-size: 13px; opacity: 0.8; margin-bottom: 10px; }
+  .company-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .company-tag {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .company-header-stats { display: flex; gap: 24px; flex-wrap: wrap; }
+  .ch-stat { text-align: center; }
+  .ch-stat-value { font-size: 18px; font-weight: 700; }
+  .ch-stat-label { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; }
+  /* STATS ROW */
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    border-radius: 2px;
+  }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat-delta { font-size: 11px; margin-top: 4px; }
+  .stat-delta.up { color: var(--success); }
+  .stat-delta.down { color: var(--danger); }
+  /* SCORE BARS */
+  .score-item { margin-bottom: 14px; }
+  .score-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+  .score-label { color: var(--text); font-weight: 500; }
+  .score-val { font-weight: 700; color: var(--accent); }
+  .score-bar { height: 6px; background: var(--score-track); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .score-fill.blue { background: #0f62fe; }
+  .score-fill.purple { background: #8a3ffc; }
+  .score-fill.green { background: #198038; }
+  .score-fill.orange { background: #ff832b; }
+  /* TAGS */
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    margin: 2px;
+  }
+  .tag.blue { background: var(--ibm-blue-light); color: var(--accent); }
+  .tag.green { background: #defbe6; color: #198038; }
+  .tag.red { background: #fff1f1; color: #da1e28; }
+  .tag.yellow { background: #fdf6dd; color: #8e6a00; }
+  .tag.purple { background: #f6f2ff; color: #6929c4; }
+  [data-theme="dark"] .tag.blue { background: #1c2849; color: #4589ff; }
+  [data-theme="dark"] .tag.green { background: #022d0d; color: #42be65; }
+  [data-theme="dark"] .tag.red { background: #2d0709; color: #ff8389; }
+  [data-theme="dark"] .tag.yellow { background: #2c2200; color: #f1c21b; }
+  [data-theme="dark"] .tag.purple { background: #1e1033; color: #be95ff; }
+  /* KV ROWS */
+  .kv-row { display: flex; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { width: 160px; min-width: 160px; color: var(--muted); font-weight: 500; }
+  .kv-val { color: var(--text); flex: 1; }
+  /* NEWS ITEMS */
+  .news-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .news-item:last-child { border-bottom: none; }
+  .news-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .news-source { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
+  .news-date { font-size: 11px; color: var(--muted); }
+  .news-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+  .news-summary { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .news-ibm { font-size: 11px; color: var(--success); margin-top: 6px; font-style: italic; }
+  /* TALKING POINTS */
+  .talking-point {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .talking-point:last-child { border-bottom: none; }
+  .tp-num {
+    width: 24px; height: 24px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .tp-content { flex: 1; }
+  .tp-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .tp-desc { font-size: 12px; color: var(--muted); }
+  /* QUESTIONS */
+  .question-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+    font-size: 13px;
+  }
+  .question-item:last-child { border-bottom: none; }
+  .q-icon { color: var(--accent2); font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  /* SOLUTION CARDS */
+  .solution-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 14px;
+    border-radius: 2px;
+    margin-bottom: 10px;
+  }
+  .solution-card.purple { border-left-color: #8a3ffc; }
+  .solution-card.green { border-left-color: #198038; }
+  .solution-card.orange { border-left-color: #ff832b; }
+  .solution-card.teal { border-left-color: #009d9a; }
+  .solution-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .solution-why { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .solution-fit { font-size: 11px; margin-top: 6px; }
+  /* CHECKLIST */
+  .check-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    align-items: flex-start;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .check-box.checked { background: var(--accent); border-color: var(--accent); color: #fff; }
+  /* COUNTDOWN */
+  .countdown-card {
+    background: linear-gradient(135deg, #0f62fe 0%, #6929c4 100%);
+    border: none;
+    padding: 20px;
+    border-radius: 2px;
+    color: #fff;
+    text-align: center;
+  }
+  .countdown-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; margin-bottom: 8px; }
+  .countdown-time { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+  .countdown-meeting { font-size: 12px; opacity: 0.8; margin-top: 8px; }
+  /* ALERT ITEMS */
+  .alert-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 2px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-content { flex: 1; }
+  .alert-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .alert-desc { font-size: 12px; color: var(--muted); }
+  .alert-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  /* COPILOT */
+  .copilot-container { display: flex; flex-direction: column; height: 520px; }
+  .copilot-messages { flex: 1; overflow-y: auto; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 2px 2px 0 0; }
+  .msg { display: flex; gap: 10px; margin-bottom: 16px; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .msg-avatar.ai { background: #0f62fe; color: #fff; }
+  .msg-avatar.user { background: #8a3ffc; color: #fff; }
+  .msg-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 2px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .msg.ai .msg-bubble { background: var(--card-bg); border: 1px solid var(--border); }
+  .msg.user .msg-bubble { background: #0f62fe; color: #fff; }
+  .copilot-input-row {
+    display: flex;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 10px;
+    background: var(--card-bg);
+  }
+  .copilot-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 2px;
+    outline: none;
+    font-family: inherit;
+  }
+  .copilot-send {
+    background: #0f62fe;
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .copilot-send:hover { background: #0353e9; }
+  .copilot-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .copilot-chip {
+    background: var(--ibm-blue-light);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .copilot-chip:hover { background: var(--accent); color: #fff; }
+  /* CLIENT SELECTOR */
+  .client-select-row {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .select-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .client-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    min-width: 220px;
+  }
+  /* SECTION DIVIDER */
+  .section-gap { margin-bottom: 24px; }
+  /* OPPORTUNITY SCORE BADGE */
+  .opp-score-big {
+    text-align: center;
+    padding: 20px;
+  }
+  .opp-score-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: conic-gradient(#0f62fe 0% 78%, var(--score-track) 78% 100%);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    position: relative;
+  }
+  .opp-score-ring::before {
+    content: '';
+    width: 76px; height: 76px;
+    background: var(--card-bg);
+    border-radius: 50%;
+    position: absolute;
+  }
+  .opp-score-num { font-size: 22px; font-weight: 800; color: var(--accent); position: relative; z-index: 1; }
+  .opp-score-label { font-size: 12px; color: var(--muted); }
+  /* MEETING CARD */
+  .meeting-card {
+    display: flex; gap: 14px; padding: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 2px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+    border-left: 3px solid var(--accent);
+  }
+  .meeting-time { font-size: 11px; color: var(--muted); white-space: nowrap; font-weight: 600; min-width: 60px; }
+  .meeting-content { flex: 1; }
+  .meeting-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .meeting-client { font-size: 12px; color: var(--accent); }
+  /* IBM PRODUCT BADGE */
+  .ibm-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #0043ce; color: #fff;
+    padding: 3px 10px; border-radius: 2px;
+    font-size: 11px; font-weight: 600; margin: 2px;
+  }
+  /* EXEC SUMMARY */
+  .exec-highlight {
+    background: var(--ibm-blue-light);
+    border-left: 4px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 2px 2px 0;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--surface); font-weight: 600; color: var(--muted); text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface); }
+  /* BRIEFING DOC */
+  .briefing-section { margin-bottom: 20px; }
+  .briefing-section h3 { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .briefing-section p, .briefing-section li { font-size: 13px; color: var(--text); line-height: 1.7; }
+  .briefing-section ul { padding-left: 18px; }
+  .briefing-section li { margin-bottom: 4px; }
+  /* PRINT BUTTON */
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    font-family: inherit;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.ghost { background: none; border: 1px solid var(--accent); color: var(--accent); }
+  .btn.ghost:hover { background: var(--ibm-blue-light); }
+  .btn.sm { padding: 5px 12px; font-size: 12px; }
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+    .col-span-2, .col-span-3, .col-span-4 { grid-column: span 2; }
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .col-span-2, .col-span-3, .col-span-4 { grid-column: span 1; }
+    .main { padding: 16px; }
+  }
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  /* TOOLTIP */
+  [title] { cursor: help; }
+  /* FOOTER */
+  .made-with {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 24px 0 8px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+  /* SPINNER */
+  .typing-dots { display: inline-flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dots span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:scale(0.6);opacity:0.5} 40%{transform:scale(1);opacity:1} }
+</style>
+</head>
+<body data-theme="light">
+
+
+<nav>
+  <div class="nav-left">
+    <div class="nav-brand"><span>IBM</span> Storage</div>
+    <div class="nav-divider"></div>
+    <div class="nav-app">Client Intel Hub</div>
+  </div>
+  <div class="nav-right">
+    <button class="nav-btn" id="alertbtn">🔔 Alerts <span style="background:#da1e28;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:4px">3</span></button>
+    <button class="nav-btn active" id="themeLabel">☀ Light</button>
+  </div>
+</nav>
+
+
+<div class="app-shell">
+  
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <div class="sidebar-item active" id="nav-dashboard">
+        <span class="sidebar-icon">⊞</span> Dashboard
+      </div>
+      <div class="sidebar-item" id="nav-overview">
+        <span class="sidebar-icon">🏢</span> Client Overview
+      </div>
+      <div class="sidebar-item" id="nav-intelligence">
+        <span class="sidebar-icon">🧠</span> Company Intelligence
+      </div>
+      <div class="sidebar-item" id="nav-storage">
+        <span class="sidebar-icon">💾</span> Storage Insights
+      </div>
+      <div class="sidebar-item" id="nav-exec">
+        <span class="sidebar-icon">📋</span> Executive Briefing
+      </div>
+      <div class="sidebar-item" id="nav-news">
+        <span class="sidebar-icon">📰</span> News &amp; Events
+      </div>
+      <div class="sidebar-item" id="nav-meeting">
+        <span class="sidebar-icon">🎯</span> Meeting Prep
+      </div>
+      <div class="sidebar-item" id="nav-geo">
+        <span class="sidebar-icon">🌎</span> Geography &amp; Market
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Tools</div>
+      <div class="sidebar-item" id="nav-alerts">
+        <span class="sidebar-icon">🔔</span> Daily Alerts
+        <span class="sidebar-badge">3</span>
+      </div>
+      <div class="sidebar-item" id="nav-copilot">
+        <span class="sidebar-icon">🤖</span> AI Copilot
+      </div>
+      <div class="sidebar-item" id="nav-briefing">
+        <span class="sidebar-icon">📄</span> 2-Min Briefing
+      </div>
+      <div class="sidebar-item" id="nav-clients">
+        <span class="sidebar-icon">🔍</span> Client Search
+      </div>
+    </div>
+    <div style="padding:16px;margin-top:auto">
+      <div style="background:var(--ibm-blue-light);border:1px solid var(--accent);padding:12px;border-radius:2px;font-size:12px">
+        <div style="font-weight:700;color:var(--accent);margin-bottom:4px">Next Meeting</div>
+        <div style="color:var(--text);font-weight:600">City of Chicago</div>
+        <div style="color:var(--muted)">Tomorrow 10:00 AM</div>
+        <div style="color:var(--success);margin-top:4px;font-size:11px">● Briefing Ready</div>
+      </div>
+    </div>
+  </aside>
+
+  
+  <main class="main">
+
+    
+    <div class="client-select-row">
+      <span class="select-label">Active Client:</span>
+      <select class="client-select">
+        <option>City of Chicago, IL</option>
+        <option>New York City, NY</option>
+        <option>State of Texas</option>
+        <option>Department of Veterans Affairs</option>
+        <option>Kaiser Permanente</option>
+      </select>
+      <button class="btn sm ghost">+ Add Client</button>
+      <button class="btn sm">📄 2-Min Brief</button>
+    </div>
+
+    
+    
+    
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Mission Control Dashboard</div>
+          <div class="page-subtitle">City of Chicago, IL — Meeting Tomorrow 10:00 AM CST</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn sm ghost">📋 Meeting Prep</button>
+          <button class="btn sm">🤖 Ask AI Copilot</button>
+        </div>
+      </div>
+
+      
+      <div class="company-header-card">
+        <div class="company-header-inner">
+          <div class="company-logo-placeholder">COC</div>
+          <div class="company-meta">
+            <div class="company-name">City of Chicago</div>
+            <div class="company-tagline">State &amp; Local Government — Public Market Segment</div>
+            <div class="company-tags">
+              <span class="company-tag">State &amp; Local Gov</span>
+              <span class="company-tag">Public Sector</span>
+              <span class="company-tag">Illinois</span>
+              <span class="company-tag">Meeting Tomorrow</span>
+              <span class="company-tag">High Opportunity</span>
+            </div>
+          </div>
+          <div class="company-header-stats">
+            <div class="ch-stat"><div class="ch-stat-value">$10.7B</div><div class="ch-stat-label">Annual Budget</div></div>
+            <div class="ch-stat"><div class="ch-stat-value">35,000+</div><div class="ch-stat-label">Employees</div></div>
+            <div class="ch-stat"><div class="ch-stat-value">2.7M</div><div class="ch-stat-label">Residents Served</div></div>
+            <div class="ch-stat"><div class="ch-stat-value">78</div><div class="ch-stat-label">Opp. Score</div></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="grid-4 section-gap">
+        <div class="countdown-card">
+          <div class="countdown-label">Meeting Countdown</div>
+          <div class="countdown-time" id="countdown">18:42:15</div>
+          <div class="countdown-meeting">City of Chicago — Discovery Call</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">78/100</div>
+          <div class="stat-label">Storage Opportunity Score</div>
+          <div class="stat-delta up">▲ High Priority Account</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">64/100</div>
+          <div class="stat-label">AI Readiness Score</div>
+          <div class="stat-delta up">▲ Active AI Initiatives</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">52/100</div>
+          <div class="stat-label">Hybrid Cloud Maturity</div>
+          <div class="stat-delta">◆ Modernization Opportunity</div>
+        </div>
+      </div>
+
+      
+      <div class="grid-3 section-gap">
+        
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Company Snapshot</span>
+            <span class="card-action">View All →</span>
+          </div>
+          <div class="kv-row"><span class="kv-key">CIO</span><span class="kv-val">Vijay Sundaram</span></div>
+          <div class="kv-row"><span class="kv-key">Industry</span><span class="kv-val">State &amp; Local Government</span></div>
+          <div class="kv-row"><span class="kv-key">HQ</span><span class="kv-val">Chicago, Illinois</span></div>
+          <div class="kv-row"><span class="kv-key">IBM Account Team</span><span class="kv-val">Sarah Mitchell (AE), Tom Lee (TSS)</span></div>
+          <div class="kv-row"><span class="kv-key">Last IBM Engagement</span><span class="kv-val">45 days ago</span></div>
+          <div class="kv-row"><span class="kv-key">IBM Installed Base</span><span class="kv-val">FlashSystem 9500, Spectrum Protect</span></div>
+        </div>
+
+        
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">What They're Focused On</span>
+            <span class="card-action">Details →</span>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">1</div>
+            <div class="tp-content">
+              <div class="tp-title">Smart City 2030 Initiative</div>
+              <div class="tp-desc">$450M investment in digital infrastructure, IoT sensors, and data analytics across city services.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">2</div>
+            <div class="tp-content">
+              <div class="tp-title">Cybersecurity Modernization</div>
+              <div class="tp-desc">Following 2023 ransomware incident, major investment in cyber resilience and data protection.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">3</div>
+            <div class="tp-content">
+              <div class="tp-title">AI &amp; Predictive Analytics</div>
+              <div class="tp-desc">Police resource allocation, predictive maintenance, and permit processing automation underway.</div>
+            </div>
+          </div>
+        </div>
+
+        
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Opportunity Scores</span>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Cyber Resilience Need</span><span class="score-val">92%</span></div>
+            <div class="score-bar"><div class="score-fill blue" style="width:92%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">AI Data Platform</span><span class="score-val">78%</span></div>
+            <div class="score-bar"><div class="score-fill purple" style="width:78%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Storage Modernization</span><span class="score-val">74%</span></div>
+            <div class="score-bar"><div class="score-fill green" style="width:74%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Hybrid Cloud Readiness</span><span class="score-val">52%</span></div>
+            <div class="score-bar"><div class="score-fill orange" style="width:52%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Data Protection Gap</span><span class="score-val">85%</span></div>
+            <div class="score-bar"><div class="score-fill blue" style="width:85%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="grid-3 section-gap">
+        
+        <div class="card col-span-2">
+          <div class="card-header">
+            <span class="card-title">Latest News</span>
+            <span class="card-action">View All →</span>
+          </div>
+          <div class="news-item">
+            <div class="news-meta"><span class="news-source">Chicago Tribune</span><span class="news-date">2 days ago</span><span class="tag blue">Cyber</span></div>
+            <div class="news-title">Chicago Allocates $85M for Cybersecurity Infrastructure Overhaul</div>
+            <div class="news-summary">Mayor Brandon Johnson announced a sweeping cybersecurity modernization program targeting city-wide data protection and ransomware resilience following a review of the 2023 breach incident.</div>
+            <div class="news-ibm">💡 IBM Angle: Direct opportunity for IBM Storage Defender and FlashSystem cyber vault capabilities.</div>
+          </div>
+          <div class="news-item">
+            <div class="news-meta"><span class="news-source">GovTech</span><span class="news-date">5 days ago</span><span class="tag green">AI</span></div>
+            <div class="news-title">Chicago CDOT Launches AI-Powered Traffic Management Pilot</div>
+            <div class="news-summary">The Chicago Dept. of Transportation is piloting ML-based traffic signal optimization generating 40TB of sensor data daily, requiring scalable data infrastructure.</div>
+            <div class="news-ibm">💡 IBM Angle: High-performance storage demand for AI workloads — IBM Fusion + Storage Scale fit.</div>
+          </div>
+          <div class="news-item">
+            <div class="news-meta"><span class="news-source">City of Chicago</span><span class="news-date">1 week ago</span><span class="tag yellow">Budget</span></div>
+            <div class="news-title">FY2025 Technology Budget Approved — $340M for Digital Transformation</div>
+            <div class="news-summary">City council approved the technology budget with significant increases for cloud migration, data center modernization, and public safety technology platforms.</div>
+            <div class="news-ibm">💡 IBM Angle: Active budget for infrastructure — timing is ideal for proposal submissions.</div>
+          </div>
+        </div>
+
+        
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Suggested IBM Solutions</span>
+            <span class="card-action">Details →</span>
+          </div>
+          <div class="solution-card">
+            <div class="solution-name">IBM Storage Defender</div>
+            <div class="solution-why">Post-ransomware recovery investment + $85M cyber budget creates immediate need for cyber vault and immutable backup.</div>
+            <div class="solution-fit"><span class="tag green">HIGH FIT</span></div>
+          </div>
+          <div class="solution-card purple">
+            <div class="solution-name">IBM FlashSystem 9500</div>
+            <div class="solution-why">Existing install base. Refresh opportunity + expansion for AI/analytics workloads and Smart City data growth.</div>
+            <div class="solution-fit"><span class="tag blue">EXISTING BASE</span></div>
+          </div>
+          <div class="solution-card green">
+            <div class="solution-name">IBM Storage Scale</div>
+            <div class="solution-why">40TB/day sensor data from Smart City initiative demands high-throughput parallel file system for AI pipelines.</div>
+            <div class="solution-fit"><span class="tag green">HIGH FIT</span></div>
+          </div>
+          <div class="solution-card orange">
+            <div class="solution-name">IBM Fusion</div>
+            <div class="solution-why">AI data platform consolidation across multiple city departments — unified data fabric opportunity.</div>
+            <div class="solution-fit"><span class="tag yellow">EMERGING</span></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Discovery Questions</span>
+            <span class="card-action">See All →</span>
+          </div>
+          <div class="question-item"><span class="q-icon">◆</span><span>How are you currently protecting critical city data from ransomware, and what's your recovery time objective?</span></div>
+          <div class="question-item"><span class="q-icon">◆</span><span>What data infrastructure is supporting the Smart City 2030 AI workloads — are you hitting performance limits?</span></div>
+          <div class="question-item"><span class="q-icon">◆</span><span>With the $340M tech budget approved, what are the top 3 infrastructure projects this fiscal year?</span></div>
+          <div class="question-item"><span class="q-icon">◆</span><span>How many city departments are generating data that needs to be available for real-time analytics?</span></div>
+          <div class="question-item"><span class="q-icon">◆</span><span>Are you evaluating any cloud storage tiers to complement on-premises for compliance data?</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Meeting Prep Checklist</span>
+            <span class="card-action">Full Prep →</span>
+          </div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Review 2023 ransomware incident background</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Pull latest Smart City 2030 initiative docs</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Confirm existing FlashSystem 9500 config details</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Prepare Storage Defender demo environment</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Review State of Illinois data residency requirements</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Identify comparable gov't customer success stories</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Confirm stakeholders attending the call</span></div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-overview">
+      <div class="page-header">
+        <div><div class="page-title">Client Overview</div><div class="page-subtitle">Full profile — City of Chicago, IL</div></div>
+      </div>
+      <div class="company-header-card">
+        <div class="company-header-inner">
+          <div class="company-logo-placeholder">COC</div>
+          <div class="company-meta">
+            <div class="company-name">City of Chicago</div>
+            <div class="company-tagline">Government of the City of Chicago, Illinois — Founded 1837</div>
+            <div class="company-tags">
+              <span class="company-tag">State &amp; Local Gov</span>
+              <span class="company-tag">Midwest</span>
+              <span class="company-tag">Illinois</span>
+              <span class="company-tag">Public Sector</span>
+              <span class="company-tag">IBM Active Account</span>
+            </div>
+          </div>
+          <div class="company-header-stats">
+            <div class="ch-stat"><div class="ch-stat-value">$10.7B</div><div class="ch-stat-label">Annual Budget</div></div>
+            <div class="ch-stat"><div class="ch-stat-value">35,000+</div><div class="ch-stat-label">Employees</div></div>
+            <div class="ch-stat"><div class="ch-stat-value">2.7M</div><div class="ch-stat-label">Population</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Organization Profile</span></div>
+          <div class="kv-row"><span class="kv-key">Entity Type</span><span class="kv-val">Municipal Government</span></div>
+          <div class="kv-row"><span class="kv-key">Mayor</span><span class="kv-val">Brandon Johnson (since 2023)</span></div>
+          <div class="kv-row"><span class="kv-key">CIO</span><span class="kv-val">Vijay Sundaram — DOIT Commissioner</span></div>
+          <div class="kv-row"><span class="kv-key">CISO</span><span class="kv-val">Dr. Shira Samet</span></div>
+          <div class="kv-row"><span class="kv-key">CTO</span><span class="kv-val">John Tolva (Smart City Advisor)</span></div>
+          <div class="kv-row"><span class="kv-key">Headquarters</span><span class="kv-val">121 N LaSalle St, Chicago, IL 60602</span></div>
+          <div class="kv-row"><span class="kv-key">Annual Budget</span><span class="kv-val">$10.7 Billion (FY2025)</span></div>
+          <div class="kv-row"><span class="kv-key">Tech Budget</span><span class="kv-val">$340 Million (FY2025)</span></div>
+          <div class="kv-row"><span class="kv-key">Employees</span><span class="kv-val">35,000+ full-time, 10,000+ part-time</span></div>
+          <div class="kv-row"><span class="kv-key">Departments</span><span class="kv-val">30+ city departments and agencies</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">IBM Account Information</span></div>
+          <div class="kv-row"><span class="kv-key">Account Executive</span><span class="kv-val">Sarah Mitchell</span></div>
+          <div class="kv-row"><span class="kv-key">Technical Sales</span><span class="kv-val">Tom Lee (Storage BTS)</span></div>
+          <div class="kv-row"><span class="kv-key">Client Eng.</span><span class="kv-val">Priya Anand (CE Lead)</span></div>
+          <div class="kv-row"><span class="kv-key">IBM GEO</span><span class="kv-val">North America — Midwest</span></div>
+          <div class="kv-row"><span class="kv-key">Segment</span><span class="kv-val">Public Market — State &amp; Local Gov</span></div>
+          <div class="kv-row"><span class="kv-key">IBM Installed Base</span><span class="kv-val">FlashSystem 9500, Spectrum Protect Plus</span></div>
+          <div class="kv-row"><span class="kv-key">Contract Status</span><span class="kv-val">Active — renewal Q2 FY26</span></div>
+          <div class="kv-row"><span class="kv-key">Last Activity</span><span class="kv-val">45 days ago (QBR)</span></div>
+          <div class="kv-row"><span class="kv-key">Relationship</span><span class="kv-val"><span class="tag green">Strategic</span></span></div>
+          <div class="kv-row"><span class="kv-key">NPS Score</span><span class="kv-val">+42 (Strong Promoter)</span></div>
+        </div>
+      </div>
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">Organization Description</span></div>
+        <p style="font-size:13px;line-height:1.8;color:var(--text)">
+          The City of Chicago is the third-largest city in the United States and operates as a full-service municipal government responsible for public safety, infrastructure, public health, transportation, parks, libraries, and a broad range of social services for its 2.7 million residents. The city's Department of Innovation and Technology (DoIT) manages a complex, multi-datacenter IT environment supporting 30+ departments, real-time public safety systems, 311/911 platforms, financial management, and an expanding portfolio of smart city and data analytics initiatives. Chicago is recognized as one of the most digitally advanced municipalities in the country, with active investments in AI, IoT, broadband equity, and open data transparency programs.
+        </p>
+      </div>
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">Key Technology Leadership</span></div>
+        <table>
+          <thead><tr><th>Name</th><th>Title</th><th>Focus Area</th><th>IBM Relevance</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Vijay Sundaram</strong></td><td>Commissioner, DoIT (CIO)</td><td>Digital transformation, infrastructure modernization</td><td><span class="tag blue">Primary Decision Maker</span></td></tr>
+            <tr><td><strong>Dr. Shira Samet</strong></td><td>CISO</td><td>Cybersecurity, data protection, compliance</td><td><span class="tag green">Defender Champion</span></td></tr>
+            <tr><td><strong>John Tolva</strong></td><td>Smart City Technology Advisor</td><td>IoT, AI, data platforms</td><td><span class="tag purple">AI/Scale Opportunity</span></td></tr>
+            <tr><td><strong>Marcus Webb</strong></td><td>Deputy Commissioner, Infrastructure</td><td>Data center, storage, network</td><td><span class="tag blue">Technical Buyer</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-intelligence">
+      <div class="page-header">
+        <div><div class="page-title">Company Intelligence</div><div class="page-subtitle">AI-generated strategic insights — Last updated 2 hours ago</div></div>
+      </div>
+
+      <div class="exec-highlight">
+        <strong>AI Summary — What Chicago Is Focused On Right Now:</strong> The City of Chicago is in the midst of a significant digital transformation cycle, prioritizing cyber resilience recovery post-2023 ransomware incident, accelerating its Smart City 2030 initiative with massive sensor and AI workload growth, and modernizing its core data center infrastructure with a newly approved $340M FY2025 technology budget. Storage infrastructure is a critical enabler of all three priorities.
+      </div>
+
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Strategic Initiatives</span></div>
+          <div class="talking-point">
+            <div class="tp-num">1</div>
+            <div class="tp-content">
+              <div class="tp-title">Smart City 2030</div>
+              <div class="tp-desc">$450M 6-year initiative deploying 150,000 IoT sensors, AI-powered traffic and public safety analytics, and a unified city data platform. Currently generating 40TB/day of sensor data.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">2</div>
+            <div class="tp-content">
+              <div class="tp-title">Cyber Resilience Program</div>
+              <div class="tp-desc">$85M investment post-ransomware to achieve zero-trust architecture, immutable backup infrastructure, and 4-hour RTO/15-min RPO for all tier-1 systems.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">3</div>
+            <div class="tp-content">
+              <div class="tp-title">Cloud-First Data Strategy</div>
+              <div class="tp-desc">Hybrid cloud adoption roadmap with Oracle Cloud and Microsoft Azure for non-sensitive workloads while maintaining on-prem for PII, criminal justice, and financial data.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">4</div>
+            <div class="tp-content">
+              <div class="tp-title">AI &amp; Predictive Analytics</div>
+              <div class="tp-desc">Active pilots: predictive policing resource allocation, infrastructure maintenance prediction, permit processing automation, and public health surveillance analytics.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Key Business Challenges</span></div>
+          <div class="alert-item">
+            <span class="alert-icon">🔴</span>
+            <div class="alert-content">
+              <div class="alert-title">Ransomware &amp; Cyber Threat Exposure</div>
+              <div class="alert-desc">2023 attack disrupted 911 dispatch for 6 hours. City mandated to achieve immutable backup and cyber vault compliance by Q4 FY25.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">🟡</span>
+            <div class="alert-content">
+              <div class="alert-title">Data Volume Growth Outpacing Infrastructure</div>
+              <div class="alert-desc">Smart City sensor data and body-cam video footage growing at 120% YoY. Current storage infrastructure capacity projected to be exhausted in 14 months.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">🟡</span>
+            <div class="alert-content">
+              <div class="alert-title">Data Silos Across 30+ Departments</div>
+              <div class="alert-desc">AI analytics initiative blocked by inability to federate data across police, fire, health, and transportation. Unified data fabric not yet in place.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">🔵</span>
+            <div class="alert-content">
+              <div class="alert-title">Compliance &amp; Data Sovereignty</div>
+              <div class="alert-desc">CJIS, HIPAA (public health dept), and Illinois IDES regulations restrict 60% of data from leaving on-premises or state-jurisdiction infrastructure.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">Where IBM Storage Can Add Value — AI Generated</span></div>
+        <div class="grid-3">
+          <div class="solution-card">
+            <div class="solution-name">🛡 Cyber Vault &amp; Immutable Backup</div>
+            <div class="solution-why">IBM Storage Defender provides air-gapped cyber vault, immutable snapshots, and AI-powered threat detection — directly addressing the post-ransomware compliance mandate and CISO priorities.</div>
+          </div>
+          <div class="solution-card purple">
+            <div class="solution-name">⚡ AI Data Platform for Smart City</div>
+            <div class="solution-why">IBM Storage Scale's parallel file system handles 40TB/day sensor ingestion with sub-millisecond latency. IBM Fusion creates a unified data fabric across all department silos.</div>
+          </div>
+          <div class="solution-card green">
+            <div class="solution-name">🔄 FlashSystem Refresh + Expansion</div>
+            <div class="solution-why">Existing FlashSystem 9500 base is 3 years old — refresh cycle aligns with new budget approval. Expansion to FS7300 tier for cost-optimized secondary workloads.</div>
+          </div>
+          <div class="solution-card orange">
+            <div class="solution-name">☁ Hybrid Cloud Bridge</div>
+            <div class="solution-why">IBM Storage for Hybrid Cloud enables compliant tiering — keep sensitive CJIS/HIPAA data on-prem while non-sensitive workloads flow to Azure/Oracle in the hybrid model.</div>
+          </div>
+          <div class="solution-card teal">
+            <div class="solution-name">📊 Data Compliance &amp; Governance</div>
+            <div class="solution-why">IBM Storage with policy-based automation enforces CJIS, HIPAA, and Illinois data laws. Automated tiering reduces compliance risk and manual administration overhead.</div>
+          </div>
+          <div class="solution-card">
+            <div class="solution-name">🌱 Sustainability ROI</div>
+            <div class="solution-why">IBM FlashSystem's 66% lower power consumption vs. spinning disk helps Chicago meet its 2025 sustainability commitments while reducing $2.1M in annual data center energy costs.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-storage">
+      <div class="page-header">
+        <div><div class="page-title">Storage &amp; Infrastructure Insights</div><div class="page-subtitle">AI-generated infrastructure profile and IBM solution recommendations</div></div>
+      </div>
+
+      <div class="grid-3 section-gap">
+        <div class="card">
+          <div class="opp-score-big">
+            <div class="opp-score-ring"><span class="opp-score-num">78</span></div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:4px">Storage Opportunity Score</div>
+            <div class="opp-score-label">High Priority — Recommend Immediate Engagement</div>
+          </div>
+        </div>
+        <div class="card col-span-2">
+          <div class="card-header"><span class="card-title">Likely Infrastructure Profile</span></div>
+          <div class="kv-row"><span class="kv-key">Primary Storage</span><span class="kv-val">IBM FlashSystem 9500 (installed 2021) + Legacy NetApp FAS arrays</span></div>
+          <div class="kv-row"><span class="kv-key">Backup Platform</span><span class="kv-val">IBM Spectrum Protect Plus + Veeam (secondary)</span></div>
+          <div class="kv-row"><span class="kv-key">Total Data Est.</span><span class="kv-val">~4.2 PB managed storage, 1.8 PB backup pool</span></div>
+          <div class="kv-row"><span class="kv-key">Cloud Adoption</span><span class="kv-val">Hybrid — Azure Gov (15% workloads), Oracle Cloud (10%), 75% on-prem</span></div>
+          <div class="kv-row"><span class="kv-key">Data Centers</span><span class="kv-val">2 primary DCs (Chicago loop + West Side) + 1 DR site</span></div>
+          <div class="kv-row"><span class="kv-key">Growth Rate</span><span class="kv-val">120% YoY (driven by Smart City IoT + body cam footage)</span></div>
+          <div class="kv-row"><span class="kv-key">Virtualization</span><span class="kv-val">VMware vSphere (primary), some Red Hat OpenShift for containers</span></div>
+          <div class="kv-row"><span class="kv-key">Current Pain</span><span class="kv-val">Capacity exhaustion in 14 months, no immutable backup, data silos</span></div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">IBM Solution Recommendations</span></div>
+        <table>
+          <thead>
+            <tr><th>IBM Solution</th><th>Use Case</th><th>Business Fit</th><th>Fit Score</th><th>Priority</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div class="ibm-badge">IBM Storage Defender</div></td>
+              <td>Cyber Vault, Immutable Backup, Ransomware Recovery</td>
+              <td>Post-breach compliance mandate, CISO-driven, $85M budget allocated</td>
+              <td><span class="tag green">95/100</span></td>
+              <td><span class="tag red">URGENT</span></td>
+            </tr>
+            <tr>
+              <td><div class="ibm-badge">IBM FlashSystem 9500R</div></td>
+              <td>Primary Storage Refresh, Performance Tier</td>
+              <td>3-year refresh cycle, AI workload performance needs, existing trust</td>
+              <td><span class="tag green">88/100</span></td>
+              <td><span class="tag red">HIGH</span></td>
+            </tr>
+            <tr>
+              <td><div class="ibm-badge">IBM Storage Scale</div></td>
+              <td>AI Data Platform, Parallel File System for IoT</td>
+              <td>Smart City 2030 sensor data ingestion (40TB/day), analytics workloads</td>
+              <td><span class="tag green">82/100</span></td>
+              <td><span class="tag red">HIGH</span></td>
+            </tr>
+            <tr>
+              <td><div class="ibm-badge">IBM Fusion</div></td>
+              <td>Unified Data Fabric, Container Storage</td>
+              <td>Department data silo problem, Red Hat OpenShift expansion</td>
+              <td><span class="tag yellow">71/100</span></td>
+              <td><span class="tag yellow">MEDIUM</span></td>
+            </tr>
+            <tr>
+              <td><div class="ibm-badge">IBM FlashSystem 7300</div></td>
+              <td>Cost-Optimized Secondary Tier</td>
+              <td>Reduce cost of aging NetApp arrays for secondary workloads</td>
+              <td><span class="tag yellow">68/100</span></td>
+              <td><span class="tag yellow">MEDIUM</span></td>
+            </tr>
+            <tr>
+              <td><div class="ibm-badge">IBM Storage Insights Pro</div></td>
+              <td>AIOps, Capacity Planning, Analytics</td>
+              <td>Multi-DC management complexity, proactive capacity alerts</td>
+              <td><span class="tag blue">62/100</span></td>
+              <td><span class="tag">PIPELINE</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-3 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Cloud Adoption Maturity</span></div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Cloud Strategy Maturity</span><span class="score-val">52%</span></div>
+            <div class="score-bar"><div class="score-fill blue" style="width:52%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Hybrid Workload Migration</span><span class="score-val">28%</span></div>
+            <div class="score-bar"><div class="score-fill orange" style="width:28%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Data Governance in Cloud</span><span class="score-val">41%</span></div>
+            <div class="score-bar"><div class="score-fill purple" style="width:41%"></div></div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">Hybrid cloud opportunity significant — compliance constraints keep 75% on-prem, creating demand for intelligent tiering.</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">AI Data Readiness</span></div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">AI Initiative Activity</span><span class="score-val">78%</span></div>
+            <div class="score-bar"><div class="score-fill green" style="width:78%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Data Platform Readiness</span><span class="score-val">44%</span></div>
+            <div class="score-bar"><div class="score-fill blue" style="width:44%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Unstructured Data Volume</span><span class="score-val">89%</span></div>
+            <div class="score-bar"><div class="score-fill orange" style="width:89%"></div></div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">Strong AI initiative activity but infrastructure not keeping pace — classic IBM Storage Scale/Fusion opportunity.</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Cyber Resilience Gap</span></div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Ransomware Exposure Risk</span><span class="score-val">92%</span></div>
+            <div class="score-bar"><div class="score-fill orange" style="width:92%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Immutable Backup Coverage</span><span class="score-val">18%</span></div>
+            <div class="score-bar"><div class="score-fill blue" style="width:18%"></div></div>
+          </div>
+          <div class="score-item">
+            <div class="score-header"><span class="score-label">Recovery Capability</span><span class="score-val">35%</span></div>
+            <div class="score-bar"><div class="score-fill green" style="width:35%"></div></div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--danger);font-weight:600">⚠ Critical gap. Immediate IBM Storage Defender opportunity.</div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-exec">
+      <div class="page-header">
+        <div><div class="page-title">Executive Briefing</div><div class="page-subtitle">AI-generated briefing document — City of Chicago</div></div>
+        <button class="btn sm">🖨 Print / Export</button>
+      </div>
+
+      <div class="exec-highlight" style="margin-bottom:24px">
+        <strong>Why This Meeting Matters:</strong> City of Chicago is an existing IBM Storage customer with an active FlashSystem install base entering a major budget cycle ($340M FY2025 tech budget approved) while simultaneously facing a compliance deadline for cyber resilience improvements mandated by the mayor's office. This is a rare convergence of installed base expansion, net-new cyber solution, and AI infrastructure opportunity — all within a single account with established trust.
+      </div>
+
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Top 5 Talking Points</span></div>
+          <div class="talking-point">
+            <div class="tp-num">1</div>
+            <div class="tp-content">
+              <div class="tp-title">IBM Understands Government Cyber Requirements</div>
+              <div class="tp-desc">IBM Storage Defender is the only enterprise-class solution purpose-built with CJIS and FedRAMP compliance in mind. Reference: City of Dallas — restored all systems in under 4 hours after ransomware attack.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">2</div>
+            <div class="tp-content">
+              <div class="tp-title">Smart City Data Demands a Smarter Storage Platform</div>
+              <div class="tp-desc">40TB/day of sensor data requires IBM Storage Scale's parallel file system — the same platform powering NOAA weather data and DOE national labs. Benchmark: 200 GB/s throughput for AI inference pipelines.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">3</div>
+            <div class="tp-content">
+              <div class="tp-title">Your Existing FlashSystem Investment Gets Stronger</div>
+              <div class="tp-desc">IBM Storage Insights Pro adds AIOps layer to the existing 9500 — zero new hardware needed to get capacity forecasting, anomaly detection, and cross-site orchestration.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">4</div>
+            <div class="tp-content">
+              <div class="tp-title">Unified Data Fabric Breaks Down the Silo Problem</div>
+              <div class="tp-desc">IBM Fusion creates a software-defined data fabric across all 30+ department data sources — enabling the city-wide AI analytics platform without a costly data migration project.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num">5</div>
+            <div class="tp-content">
+              <div class="tp-title">TCO and Sustainability Win</div>
+              <div class="tp-desc">Replacing legacy NetApp spinning disk with IBM FlashSystem 7300 secondary tier saves ~$2.1M annually in power and cooling while helping Chicago meet its 2025 sustainability commitments.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Top 5 Discovery Questions</span></div>
+          <div class="question-item"><span class="q-icon" style="color:#da1e28">●</span><span><strong>Cyber:</strong> "When the mayor's office says cyber vault compliance by Q4 — what does your current immutable backup coverage look like, and where are the gaps?"</span></div>
+          <div class="question-item"><span class="q-icon" style="color:#8a3ffc">●</span><span><strong>AI Platform:</strong> "With Smart City sensor data growing 120% YoY, what does your storage architecture look like in 18 months — and who owns that roadmap?"</span></div>
+          <div class="question-item"><span class="q-icon" style="color:#0f62fe">●</span><span><strong>Silos:</strong> "The 30 departments all generating data — is there a unified view today, or is each department managing its own storage independently?"</span></div>
+          <div class="question-item"><span class="q-icon" style="color:#198038">●</span><span><strong>Budget:</strong> "With $340M in tech budget approved, what's the procurement process for storage infrastructure — is this a sole-source opportunity given existing IBM relationship?"</span></div>
+          <div class="question-item"><span class="q-icon" style="color:#ff832b">●</span><span><strong>Cloud:</strong> "For the workloads you're planning to move to Azure Gov — what's the data gravity situation? Do you need on-prem copies retained for compliance before workloads migrate?"</span></div>
+        </div>
+      </div>
+
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Potential Challenges</span></div>
+          <div class="alert-item">
+            <span class="alert-icon">⚠</span>
+            <div class="alert-content">
+              <div class="alert-title">Procurement Complexity</div>
+              <div class="alert-desc">City purchases require competitive bid process. Sole-source exceptions apply for existing platform extensions — explore this angle for Defender and FlashSystem expansion.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">⚠</span>
+            <div class="alert-content">
+              <div class="alert-title">Multi-Stakeholder Decision</div>
+              <div class="alert-desc">CIO owns budget but CISO, Deputy Commissioner (infrastructure), and Budget Office all influence approval. Ensure all three receive relevant IBM messaging.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">⚠</span>
+            <div class="alert-content">
+              <div class="alert-title">NetApp Relationship</div>
+              <div class="alert-desc">Legacy NetApp arrays still in service. NetApp may be positioning against IBM for the secondary storage expansion. Emphasize TCO story and unified management advantage.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Recommended IBM Messaging</span></div>
+          <div class="briefing-section">
+            <h3>Core Theme</h3>
+            <p>"IBM Storage is the Resilient Foundation for Chicago's Digital Future — securing city data, accelerating AI, and unifying 30 departments on one intelligent platform."</p>
+          </div>
+          <div class="briefing-section">
+            <h3>For the CISO</h3>
+            <p>Lead with IBM Storage Defender cyber vault. Reference city compliance mandate and the 4-hour RTO guarantee. Show the Forrester TEI — 217% ROI over 3 years.</p>
+          </div>
+          <div class="briefing-section">
+            <h3>For the CIO</h3>
+            <p>Lead with the unified platform story — one vendor, one support contract, FlashSystem + Defender + Scale + Fusion as a stack. Reduce vendor sprawl and simplify the data center.</p>
+          </div>
+          <div class="briefing-section">
+            <h3>For Infrastructure Lead</h3>
+            <p>Technical deep-dive on Storage Insights Pro for the existing 9500. Show capacity forecasting accuracy and prove the operational efficiency story with AIOps.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-news">
+      <div class="page-header">
+        <div><div class="page-title">News &amp; Events Feed</div><div class="page-subtitle">Last 90 days — AI-summarized with IBM relevance scoring</div></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="card section-gap">
+            <div class="card-header"><span class="card-title">Recent News</span><span class="tag red">5 New</span></div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">Chicago Tribune</span><span class="news-date">2 days ago</span><span class="tag red">Cyber</span><span class="tag green">IBM HIGH</span></div>
+              <div class="news-title">Chicago Allocates $85M for Cybersecurity Infrastructure Overhaul</div>
+              <div class="news-summary">Mayor Johnson's office announced a sweeping cybersecurity modernization following a comprehensive security review. Investments include immutable backup infrastructure, zero-trust network segmentation, and 24/7 SOC expansion.</div>
+              <div class="news-ibm">💡 IBM Angle: Direct Defender + cyber vault conversation. CISO is the champion. Budget is allocated. This is a now opportunity.</div>
+            </div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">GovTech</span><span class="news-date">5 days ago</span><span class="tag green">AI</span><span class="tag green">IBM HIGH</span></div>
+              <div class="news-title">Chicago CDOT Launches AI-Powered Traffic Management Pilot</div>
+              <div class="news-summary">Deploying ML models for real-time traffic signal optimization across 3,200 intersections. System generates 40TB/day of sensor telemetry requiring scalable storage and fast analytics pipelines.</div>
+              <div class="news-ibm">💡 IBM Angle: Storage Scale + Fusion for AI data platform. 40TB/day is beyond what the current FlashSystem config can handle alone.</div>
+            </div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">City of Chicago</span><span class="news-date">1 week ago</span><span class="tag yellow">Budget</span><span class="tag green">IBM HIGH</span></div>
+              <div class="news-title">FY2025 Technology Budget Approved — $340M for Digital Transformation</div>
+              <div class="news-summary">City council vote approved the technology budget with significant line items for cloud migration ($80M), data center modernization ($45M), cybersecurity ($85M), and public safety technology ($70M).</div>
+              <div class="news-ibm">💡 IBM Angle: $45M data center modernization = FlashSystem refresh. Budget is live and ready to be spent.</div>
+            </div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">Crain's Chicago Business</span><span class="news-date">3 weeks ago</span><span class="tag blue">Leadership</span><span class="tag yellow">IBM MED</span></div>
+              <div class="news-title">Chicago Appoints Dr. Shira Samet as First Standalone CISO</div>
+              <div class="news-summary">Previously CISO at Cook County, Dr. Samet brings a strong background in government cybersecurity frameworks and is known for prioritizing immutable data protection strategies.</div>
+              <div class="news-ibm">💡 IBM Angle: New CISO is a known Defender-type buyer. Schedule introductory briefing immediately.</div>
+            </div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">Smart Cities Dive</span><span class="news-date">5 weeks ago</span><span class="tag purple">IoT</span><span class="tag yellow">IBM MED</span></div>
+              <div class="news-title">Chicago Smart City 2030 Reaches Phase 2 Milestone — 50,000 Sensors Active</div>
+              <div class="news-summary">Phase 2 of the Smart City initiative has deployed 50,000 of the planned 150,000 IoT sensors. City IT teams report storage and analytics infrastructure as the primary bottleneck for Phase 3 acceleration.</div>
+              <div class="news-ibm">💡 IBM Angle: Infrastructure bottleneck = IBM Storage Scale opportunity. This is the technical buyer's pain point.</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card section-gap">
+            <div class="card-header"><span class="card-title">Earnings &amp; Financial Highlights</span></div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">City Finance Office</span><span class="news-date">1 month ago</span></div>
+              <div class="news-title">FY2024 Audit Complete — Technology Investments On Track</div>
+              <div class="news-summary">Annual audit confirms city is within budget parameters. Technology department underspent by $12M in FY24, creating rollover funds available for immediate FY25 deployment. Capital expenditure rules allow rollover to be deployed without additional council approval.</div>
+              <div class="news-ibm">💡 IBM Angle: $12M rollover funds + $340M new budget = largest IBM opportunity window in 5 years.</div>
+            </div>
+          </div>
+          <div class="card section-gap">
+            <div class="card-header"><span class="card-title">Upcoming Events</span></div>
+            <div class="meeting-card">
+              <div class="meeting-time">Tomorrow</div>
+              <div class="meeting-content">
+                <div class="meeting-title">IBM Storage Discovery Call</div>
+                <div class="meeting-client">CIO Vijay Sundaram + Infrastructure Team</div>
+              </div>
+            </div>
+            <div class="meeting-card" style="border-left-color:#8a3ffc">
+              <div class="meeting-time">Mar 15</div>
+              <div class="meeting-content">
+                <div class="meeting-title">Chicago Smart City Tech Summit</div>
+                <div class="meeting-client">Public event — CIO presenting keynote</div>
+              </div>
+            </div>
+            <div class="meeting-card" style="border-left-color:#198038">
+              <div class="meeting-time">Apr 1</div>
+              <div class="meeting-content">
+                <div class="meeting-title">FY25 RFP Deadline — Data Center Modernization</div>
+                <div class="meeting-client">City Procurement Office</div>
+              </div>
+            </div>
+          </div>
+          <div class="card section-gap">
+            <div class="card-header"><span class="card-title">Analyst &amp; Industry Reports</span></div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">Gartner</span><span class="news-date">6 weeks ago</span></div>
+              <div class="news-title">2025 Hype Cycle: AI in Government — Storage Infrastructure Named Critical Enabler</div>
+              <div class="news-summary">Gartner identifies high-performance, AI-optimized storage as the #1 infrastructure prerequisite for government AI initiatives. IBM Storage Scale cited as a leading platform.</div>
+            </div>
+            <div class="news-item">
+              <div class="news-meta"><span class="news-source">IDC</span><span class="news-date">8 weeks ago</span></div>
+              <div class="news-title">US Municipal IT Spending Forecast: 18% CAGR in Cyber &amp; Storage Through 2027</div>
+              <div class="news-summary">IDC projects strong growth in state and local government storage spending driven by ransomware pressures, AI workloads, and body cam video data growth.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-meeting">
+      <div class="page-header">
+        <div><div class="page-title">Meeting Preparation Center</div><div class="page-subtitle">City of Chicago — Discovery Call — Tomorrow 10:00 AM CST</div></div>
+        <button class="btn sm">📄 Generate 2-Min Brief</button>
+      </div>
+
+      <div class="exec-highlight">
+        <strong>⚠ Things Not To Miss During The Call:</strong> (1) Ask about the Q4 cyber vault compliance deadline timeline directly — this determines urgency. (2) Probe who controls the $45M data center modernization budget line. (3) Confirm if the RFP for data center work will be sole-source or competitive. (4) Mention the new CISO Dr. Samet — ask if she'll be involved in the storage decision. (5) Bring up the Smart City Phase 3 bottleneck — this is a known pain point from GovTech reporting.
+      </div>
+
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Meeting Objective</span></div>
+          <div class="briefing-section">
+            <h3>Primary Goal</h3>
+            <p>Confirm the cyber resilience compliance timeline and position IBM Storage Defender as the preferred solution. Secure a technical deep-dive session with the CISO within 2 weeks.</p>
+          </div>
+          <div class="briefing-section">
+            <h3>Secondary Goal</h3>
+            <p>Validate the Smart City data infrastructure bottleneck and introduce IBM Storage Scale as the AI data platform solution. Get a follow-on architecture workshop scheduled.</p>
+          </div>
+          <div class="briefing-section">
+            <h3>Minimum Success</h3>
+            <p>Leave with clarity on procurement process, decision-making committee, and timeline for the data center modernization RFP. Confirm next step date.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Stakeholder Profiles</span></div>
+          <div class="talking-point">
+            <div class="tp-num" style="background:#0f62fe">V</div>
+            <div class="tp-content">
+              <div class="tp-title">Vijay Sundaram — CIO / DoIT Commissioner</div>
+              <div class="tp-desc">Decision maker. Focused on digital transformation ROI, vendor consolidation, and keeping Smart City 2030 on schedule. Lead with business outcomes and unified platform story.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num" style="background:#da1e28">S</div>
+            <div class="tp-content">
+              <div class="tp-title">Dr. Shira Samet — CISO (new)</div>
+              <div class="tp-desc">Technical champion for Defender. New to role, motivated to show early wins. Prioritizes immutable backup and zero-trust. Lead with cyber vault demo and compliance story.</div>
+            </div>
+          </div>
+          <div class="talking-point">
+            <div class="tp-num" style="background:#8a3ffc">M</div>
+            <div class="tp-content">
+              <div class="tp-title">Marcus Webb — Deputy Commissioner, Infrastructure</div>
+              <div class="tp-desc">Technical buyer for storage hardware. Pragmatic, cost-focused. Wants operational simplicity and wants to reduce the number of storage vendors. Lead with TCO and consolidated management.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Opportunity Hypotheses</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span><strong>Hypothesis 1 — Cyber Vault:</strong> Chicago will require immutable backup by Q4 FY25. IBM Storage Defender is the fastest path to compliance. $85M budget is allocated.</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span><strong>Hypothesis 2 — AI Storage:</strong> Smart City Phase 3 will stall without a parallel file system capable of handling 100TB/day. IBM Storage Scale solves this.</span></div>
+          <div class="check-item"><div class="check-box"></div><span><strong>Hypothesis 3 — Refresh:</strong> FlashSystem 9500 is 3 years old. Refresh to 9500R delivers 40% more performance for same footprint — compelling ahead of AI workload surge.</span></div>
+          <div class="check-item"><div class="check-box"></div><span><strong>Hypothesis 4 — Data Fabric:</strong> 30 department data silos block city-wide AI analytics. IBM Fusion as a data fabric layer — no migration, just federation.</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Meeting Prep Checklist</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Review 2023 ransomware incident details and impact</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Pull current FlashSystem 9500 install specs from account team</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Review Smart City 2030 Phase 2 milestone press release</span></div>
+          <div class="check-item"><div class="check-box checked">✓</div><span>Research new CISO Dr. Shira Samet background (LinkedIn)</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Prepare IBM Storage Defender government reference slides</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Build ROI/TCO comparison: Defender vs. current Spectrum Protect</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Identify 2 comparable municipal Defender deployments to reference</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Confirm meeting agenda and attendee list with account exec Sarah</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Load Storage Scale Smart City use case one-pager</span></div>
+          <div class="check-item"><div class="check-box"></div><span>Practice 2-minute IBM Storage briefing for Chicago</span></div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">AI &amp; Storage Use Cases to Discuss</span></div>
+        <div class="grid-3">
+          <div><span class="tag blue">Cyber Vault</span> <span class="tag blue">Immutable Backup</span> <span class="tag green">AI Traffic Analytics</span> <span class="tag green">IoT Sensor Data</span> <span class="tag purple">Data Fabric / Federation</span> <span class="tag yellow">Predictive Maintenance</span> <span class="tag yellow">Body Cam Video Archive</span> <span class="tag red">Ransomware Recovery</span> <span class="tag blue">Hybrid Cloud Tiering</span> <span class="tag purple">AI Training Data Storage</span> <span class="tag green">Public Safety Analytics</span> <span class="tag blue">CJIS-Compliant Storage</span></div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-geo">
+      <div class="page-header">
+        <div><div class="page-title">Geography &amp; Market Insights</div><div class="page-subtitle">Midwest — Illinois — State &amp; Local Government Segment</div></div>
+      </div>
+      <div class="grid-2 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Geographic Profile</span></div>
+          <div class="kv-row"><span class="kv-key">IBM Region</span><span class="kv-val">North America — Midwest</span></div>
+          <div class="kv-row"><span class="kv-key">Market Segment</span><span class="kv-val">Public Market — State &amp; Local Government</span></div>
+          <div class="kv-row"><span class="kv-key">State</span><span class="kv-val">Illinois</span></div>
+          <div class="kv-row"><span class="kv-key">Metro Area</span><span class="kv-val">Chicago-Naperville-Elgin MSA</span></div>
+          <div class="kv-row"><span class="kv-key">Key Locations</span><span class="kv-val">City Hall Loop, DoIT West Side DC, Emergency Mgmt Center</span></div>
+          <div class="kv-row"><span class="kv-key">State CIO Office</span><span class="kv-val">DoIT independently governed (city, not state)</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Regulatory Considerations</span></div>
+          <div class="alert-item"><span class="alert-icon">⚖</span><div class="alert-content"><div class="alert-title">CJIS Security Policy</div><div class="alert-desc">All criminal justice data (Chicago PD, courts) must comply with FBI CJIS standards — data residency, access controls, and encryption requirements.</div></div></div>
+          <div class="alert-item"><span class="alert-icon">⚖</span><div class="alert-content"><div class="alert-title">Illinois IDES / State Data Regulations</div><div class="alert-desc">Illinois Personal Information Protection Act (PIPA) governs PII storage and breach notification. City subject to FOIA requirements for data availability.</div></div></div>
+          <div class="alert-item"><span class="alert-icon">⚖</span><div class="alert-content"><div class="alert-title">HIPAA (Public Health Dept)</div><div class="alert-desc">Chicago Dept. of Public Health manages health records requiring HIPAA-compliant storage and encryption at rest and in transit.</div></div></div>
+        </div>
+      </div>
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">Market Trends Affecting Chicago IT</span></div>
+        <div class="grid-3">
+          <div class="solution-card">
+            <div class="solution-name">📈 Ransomware Targeting Municipal Gov</div>
+            <div class="solution-why">35% increase in attacks on US cities in 2024. Average recovery cost: $8.9M. Chicago's 2023 incident accelerated the political will for cyber investment.</div>
+          </div>
+          <div class="solution-card purple">
+            <div class="solution-name">🤖 AI in Government Acceleration</div>
+            <div class="solution-why">Federal AI in Government Act and Illinois state AI strategy driving municipal pilots. Storage and compute infrastructure investments are #1 bottleneck per NASCIO survey.</div>
+          </div>
+          <div class="solution-card green">
+            <div class="solution-name">🏛 Infrastructure Investment Act Funds</div>
+            <div class="solution-why">Chicago received $2.1B in federal broadband and digital infrastructure grants — creating new IT budget capacity beyond the annual city budget cycle.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-alerts">
+      <div class="page-header">
+        <div><div class="page-title">Daily Alerts</div><div class="page-subtitle">3 new alerts requiring your attention</div></div>
+      </div>
+
+      <div class="grid-3 section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">🔴 Urgent</span></div>
+          <div class="alert-item">
+            <span class="alert-icon">📅</span>
+            <div class="alert-content">
+              <div class="alert-title">Meeting Tomorrow — City of Chicago</div>
+              <div class="alert-desc">Discovery call at 10:00 AM CST. 3 prep checklist items incomplete. <span style="color:var(--accent);cursor:pointer">Complete prep →</span></div>
+            </div>
+            <span class="alert-time">In 18h</span>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">🚨</span>
+            <div class="alert-content">
+              <div class="alert-title">New CISO Appointed — City of Chicago</div>
+              <div class="alert-desc">Dr. Shira Samet named as Chicago's first standalone CISO. Known IBM Defender-type buyer profile. Action: Request intro call via Sarah Mitchell.</div>
+            </div>
+            <span class="alert-time">3 days ago</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">🟡 Important</span></div>
+          <div class="alert-item">
+            <span class="alert-icon">💰</span>
+            <div class="alert-content">
+              <div class="alert-title">Budget Approved — $340M Tech Spend</div>
+              <div class="alert-desc">Chicago FY2025 technology budget approved. $45M data center modernization line item. RFP expected April 1. Initiate proposal process immediately.</div>
+            </div>
+            <span class="alert-time">1 week ago</span>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">📰</span>
+            <div class="alert-content">
+              <div class="alert-title">Press: $85M Cyber Investment Announced</div>
+              <div class="alert-desc">Chicago Tribune front page. Direct IBM Storage Defender opportunity. Brief the account team with talking points before tomorrow's call.</div>
+            </div>
+            <span class="alert-time">2 days ago</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">🔵 FYI</span></div>
+          <div class="alert-item">
+            <span class="alert-icon">🏙</span>
+            <div class="alert-content">
+              <div class="alert-title">Smart City Phase 2 Milestone Hit</div>
+              <div class="alert-desc">50,000 sensors now active. Phase 3 (target 150K sensors) begins Q2. Storage bottleneck cited as primary concern in GovTech article.</div>
+            </div>
+            <span class="alert-time">5 weeks ago</span>
+          </div>
+          <div class="alert-item">
+            <span class="alert-icon">📊</span>
+            <div class="alert-content">
+              <div class="alert-title">IBM Tech Summit — Chicago — March 15</div>
+              <div class="alert-desc">Vijay Sundaram presenting keynote at Chicago Smart City Tech Summit. IBM sponsoring. Good relationship touchpoint opportunity.</div>
+            </div>
+            <span class="alert-time">Upcoming</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header"><span class="card-title">All Client Alerts</span></div>
+        <table>
+          <thead><tr><th>Client</th><th>Alert</th><th>Type</th><th>IBM Relevance</th><th>Date</th></tr></thead>
+          <tbody>
+            <tr><td><strong>City of Chicago</strong></td><td>New CISO Appointed</td><td><span class="tag red">Leadership</span></td><td><span class="tag green">HIGH</span></td><td>3 days ago</td></tr>
+            <tr><td><strong>City of Chicago</strong></td><td>$85M Cyber Budget Approved</td><td><span class="tag red">Budget</span></td><td><span class="tag green">HIGH</span></td><td>2 days ago</td></tr>
+            <tr><td><strong>State of Texas</strong></td><td>Data Center RFP Published</td><td><span class="tag blue">Procurement</span></td><td><span class="tag green">HIGH</span></td><td>1 week ago</td></tr>
+            <tr><td><strong>Kaiser Permanente</strong></td><td>Q4 Earnings Beat — IT Spend Up 22%</td><td><span class="tag yellow">Financial</span></td><td><span class="tag yellow">MED</span></td><td>2 weeks ago</td></tr>
+            <tr><td><strong>Dept. of Veterans Affairs</strong></td><td>EHR Modernization Phase 2 Announced</td><td><span class="tag purple">Initiative</span></td><td><span class="tag green">HIGH</span></td><td>3 weeks ago</td></tr>
+            <tr><td><strong>New York City</strong></td><td>CISO Leadership Change</td><td><span class="tag red">Leadership</span></td><td><span class="tag yellow">MED</span></td><td>1 month ago</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-copilot">
+      <div class="page-header">
+        <div><div class="page-title">AI Copilot</div><div class="page-subtitle">Ask anything about your client — powered by IBM watsonx</div></div>
+      </div>
+
+      <div class="copilot-suggestions">
+        <span class="copilot-chip">What should I ask tomorrow?</span>
+        <span class="copilot-chip">2-minute briefing</span>
+        <span class="copilot-chip">Likely pain points</span>
+        <span class="copilot-chip">Position FlashSystem</span>
+        <span class="copilot-chip">Relevant recent news</span>
+        <span class="copilot-chip">IBM Defender fit</span>
+        <span class="copilot-chip">Current priorities</span>
+        <span class="copilot-chip">Competitive risks</span>
+      </div>
+
+      <div class="copilot-container">
+        <div class="copilot-messages" id="copilot-messages">
+          <div class="msg ai">
+            <div class="msg-avatar ai">AI</div>
+            <div class="msg-bubble">
+              <strong>Hello! I'm your IBM Storage AI Copilot.</strong><br /><br />
+              I'm fully briefed on <strong>City of Chicago</strong> — their Smart City 2030 initiative, the recent $85M cybersecurity investment, the new CISO appointment, and your meeting tomorrow at 10:00 AM.<br /><br />
+              Ask me anything about the account, IBM solution positioning, discovery questions, or competitive strategy. I'm here to help you walk in tomorrow fully prepared. What would you like to know?
+            </div>
+          </div>
+        </div>
+        <div class="copilot-input-row">
+          <input class="copilot-input" id="copilot-input" type="text" />
+          <button class="copilot-send">Send</button>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-briefing">
+      <div class="page-header">
+        <div><div class="page-title">2-Minute Briefing</div><div class="page-subtitle">Everything you need in 120 seconds — City of Chicago</div></div>
+        <button class="btn sm">🖨 Print</button>
+      </div>
+
+      <div class="card section-gap">
+        <div style="background:#0043ce;color:#fff;padding:16px 20px;margin:-20px -20px 20px;border-radius:2px 2px 0 0">
+          <div style="font-size:11px;opacity:0.7;text-transform:uppercase;letter-spacing:1px">IBM Storage Brand Technical Specialist — Meeting Brief</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px">City of Chicago</div>
+          <div style="font-size:13px;opacity:0.85;margin-top:2px">Discovery Call · Tomorrow 10:00 AM CST · Meeting with CIO Vijay Sundaram</div>
+        </div>
+
+        <div class="briefing-section">
+          <h3>A. 2-Minute Briefing</h3>
+          <p>Chicago is a $10.7B budget city government mid-way through a major digital transformation. They're executing their Smart City 2030 program (150,000 IoT sensors, 40TB/day of data), recovering from a 2023 ransomware attack that hit 911 dispatch, and just approved $340M for FY2025 technology. A new CISO (Dr. Shira Samet) was just appointed. IBM already has FlashSystem 9500 and Spectrum Protect in the environment. The opportunity is three-fold: cyber vault compliance (mandate by Q4), AI data platform (Smart City bottleneck), and storage expansion/refresh driven by 120% YoY data growth.</p>
+        </div>
+
+        <div class="briefing-section">
+          <h3>B. Executive Summary</h3>
+          <p>City of Chicago is an existing IBM Storage customer entering its largest technology investment cycle in a decade. Three concurrent priorities — cyber resilience compliance, Smart City AI infrastructure, and storage modernization — all map directly to IBM's portfolio. The new CISO is a known cyber vault buyer. Budget is allocated. The RFP window opens April 1.</p>
+        </div>
+
+        <div class="briefing-section">
+          <h3>C. IBM Value Hypothesis</h3>
+          <p><em>"IBM Storage is the only platform that can simultaneously close Chicago's cyber resilience gap, power its Smart City AI workloads, and reduce its multi-vendor infrastructure complexity — on an existing trusted relationship, within the approved FY2025 budget."</em></p>
+        </div>
+
+        <div class="briefing-section">
+          <h3>D. Storage Opportunity Assessment</h3>
+          <ul>
+            <li><strong>IBM Storage Defender</strong> — Cyber vault compliance mandate, CISO champion, $85M budget. <span class="tag green">URGENT — NOW</span></li>
+            <li><strong>IBM FlashSystem 9500R Refresh</strong> — 3-year refresh cycle, AI workload demand, existing trust. <span class="tag green">HIGH</span></li>
+            <li><strong>IBM Storage Scale</strong> — Smart City IoT data platform, 40TB/day bottleneck. <span class="tag green">HIGH</span></li>
+            <li><strong>IBM Fusion</strong> — Data silo federation for city-wide AI analytics. <span class="tag yellow">PIPELINE</span></li>
+          </ul>
+        </div>
+
+        <div class="briefing-section">
+          <h3>E. Recommended Discovery Questions</h3>
+          <ul>
+            <li>"What does immutable backup coverage look like today — and when is the compliance deadline from the mayor's office?"</li>
+            <li>"With Smart City sensor data growing 120% YoY, what does your storage architecture look like in 18 months?"</li>
+            <li>"Is the data center modernization budget ($45M) going through a competitive RFP or sole-source process?"</li>
+            <li>"Will Dr. Samet (new CISO) be part of the storage infrastructure decision?"</li>
+            <li>"What's the biggest bottleneck for Smart City Phase 3 from an IT perspective?"</li>
+          </ul>
+        </div>
+
+        <div class="briefing-section">
+          <h3>F. Meeting Prep Checklist</h3>
+          <ul>
+            <li>✅ Review 2023 ransomware incident background</li>
+            <li>✅ Confirm FlashSystem 9500 current config with account team</li>
+            <li>✅ Research new CISO Dr. Shira Samet (LinkedIn + Cook County background)</li>
+            <li>⬜ Prepare IBM Storage Defender government reference deck</li>
+            <li>⬜ Build ROI comparison for Defender vs. current environment</li>
+            <li>⬜ Load Storage Scale Smart City use case one-pager</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    
+    
+    
+    <div class="page" id="page-clients">
+      <div class="page-header">
+        <div><div class="page-title">Client Database</div><div class="page-subtitle">Searchable public market client database</div></div>
+        <button class="btn sm">+ Add New Client</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:20px">
+        <div class="search-bar" style="max-width:100%;flex:1">
+          <span>🔍</span>
+          <input type="text" />
+        </div>
+        <select class="client-select" style="min-width:160px">
+          <option>All Segments</option>
+          <option>State &amp; Local Gov</option>
+          <option>Federal</option>
+          <option>Healthcare</option>
+          <option>Education</option>
+        </select>
+        <select class="client-select" style="min-width:140px">
+          <option>All Regions</option>
+          <option>Midwest</option>
+          <option>Northeast</option>
+          <option>South</option>
+          <option>West</option>
+        </select>
+      </div>
+      <div class="card">
+        <table id="client-table">
+          <thead><tr><th>Client</th><th>Segment</th><th>State</th><th>IBM Base</th><th>Opp. Score</th><th>Next Meeting</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>City of Chicago</strong><br /><span style="font-size:11px;color:var(--muted)">State &amp; Local Government</span></td>
+              <td><span class="tag blue">S&amp;L Gov</span></td>
+              <td>IL</td>
+              <td>FlashSystem 9500, Spectrum Protect</td>
+              <td><span class="tag green">78</span></td>
+              <td><strong style="color:var(--danger)">Tomorrow</strong></td>
+              <td><button class="btn sm">View →</button></td>
+            </tr>
+            <tr>
+              <td><strong>New York City DoITT</strong><br /><span style="font-size:11px;color:var(--muted)">State &amp; Local Government</span></td>
+              <td><span class="tag blue">S&amp;L Gov</span></td>
+              <td>NY</td>
+              <td>FlashSystem 7200</td>
+              <td><span class="tag yellow">65</span></td>
+              <td>Mar 22</td>
+              <td><button class="btn sm ghost">View →</button></td>
+            </tr>
+            <tr>
+              <td><strong>State of Texas DIR</strong><br /><span style="font-size:11px;color:var(--muted)">State Government</span></td>
+              <td><span class="tag purple">State Gov</span></td>
+              <td>TX</td>
+              <td>FlashSystem 9500, Scale</td>
+              <td><span class="tag green">82</span></td>
+              <td>Apr 1 (RFP)</td>
+              <td><button class="btn sm ghost">View →</button></td>
+            </tr>
+            <tr>
+              <td><strong>Dept. of Veterans Affairs</strong><br /><span style="font-size:11px;color:var(--muted)">Federal Government</span></td>
+              <td><span class="tag red">Federal</span></td>
+              <td>DC/National</td>
+              <td>Spectrum Protect</td>
+              <td><span class="tag green">88</span></td>
+              <td>Mar 28</td>
+              <td><button class="btn sm ghost">View →</button></td>
+            </tr>
+            <tr>
+              <td><strong>Kaiser Permanente</strong><br /><span style="font-size:11px;color:var(--muted)">Healthcare System</span></td>
+              <td><span class="tag green">Healthcare</span></td>
+              <td>CA</td>
+              <td>FlashSystem 9500, Defender</td>
+              <td><span class="tag yellow">71</span></td>
+              <td>Apr 5</td>
+              <td><button class="btn sm ghost">View →</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="made-with">Made with IBM Bob</div>
+  </main>
+</div>
+
+
+</body>
+</html>
